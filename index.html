@@ -1,0 +1,323 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLAYZONE - Free Online Games</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5fa;color:#25233c;font-family:Arial,sans-serif}
+header{background:white;padding:17px 5%;display:flex;align-items:center;gap:25px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0001}
+.logo{font-size:27px;font-weight:900;color:#7546ed;white-space:nowrap}
+.search{flex:1;padding:13px 18px;border:2px solid #eee;border-radius:30px;font-size:15px;min-width:80px}
+nav{display:flex;gap:10px;padding:15px 5%;overflow-x:auto;background:white}
+nav button{border:0;background:#f0edff;padding:11px 17px;border-radius:20px;white-space:nowrap;cursor:pointer;font-weight:bold;color:#5d42c8}
+nav button.active,nav button:hover{background:#7546ed;color:white}
+main{max-width:1250px;margin:auto;padding:25px 4%}
+.hero{background:linear-gradient(120deg,#7845f4,#f05ab5);padding:35px;border-radius:22px;color:white;margin-bottom:30px}
+.hero h1{font-size:36px;margin:0 0 10px}
+.hero button{background:white;color:#7042e7;border:0;padding:13px 22px;border-radius:20px;font-weight:bold;cursor:pointer}
+h2{margin-top:30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
+.card{background:white;border-radius:16px;overflow:hidden;cursor:pointer;transition:.2s;box-shadow:0 3px 10px #0000000c}
+.card:hover{transform:translateY(-5px);box-shadow:0 7px 18px #0002}
+.thumb{height:125px;display:grid;place-items:center;font-size:55px}
+.card h3{font-size:15px;margin:12px}
+.tag{font-size:11px;color:#888;margin:0 12px 13px}
+#player{display:none;background:white;border-radius:20px;padding:25px;margin-top:25px;text-align:center;min-height:300px}
+#player h2{margin-top:0}
+#gameArea{padding:15px}
+.action{border:0;border-radius:12px;background:#7546ed;color:white;padding:12px 20px;cursor:pointer;font-weight:bold;margin:5px}
+.back{background:#eee;color:#333}
+.board{display:grid;grid-template-columns:repeat(3,80px);gap:7px;justify-content:center;margin:20px}
+.cell{height:80px;font-size:30px;background:#eee;color:#7546ed;border:0;border-radius:12px;cursor:pointer}
+.memory{display:grid;grid-template-columns:repeat(4,65px);gap:8px;justify-content:center;margin:20px}
+.memory button{height:65px;font-size:25px;border:0;border-radius:10px;background:#eee;cursor:pointer}
+#reaction{height:130px;width:min(100%,350px);background:#7546ed;color:white;border:0;border-radius:18px;font-size:22px;font-weight:bold;cursor:pointer}
+footer{text-align:center;padding:30px;color:#888}
+@media(max-width:600px){header{gap:10px}.logo{font-size:20px}.hero h1{font-size:27px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🎮 PLAYZONE</div>
+ <input class="search" id="search" placeholder="🔍 Search games..." oninput="render()">
+</header>
+
+<nav id="categories">
+ <button class="active" onclick="category('All',this)">All Games</button>
+ <button onclick="category('Action',this)">Action</button>
+ <button onclick="category('Puzzle',this)">Puzzle</button>
+ <button onclick="category('Racing',this)">Racing</button>
+ <button onclick="category('Arcade',this)">Arcade</button>
+ <button onclick="category('2 Player',this)">2 Player</button>
+</nav>
+
+<main>
+ <section class="hero">
+  <h1>Ready, Set, PLAY!</h1>
+  <p>Discover your next favorite game.</p>
+  <button onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">Explore Games →</button>
+ </section>
+
+ <h2>⭐ Popular Games</h2>
+ <div class="grid" id="games"></div>
+
+ <section id="player">
+  <button class="action back" onclick="closeGame()">← Back to games</button>
+  <h2 id="gameTitle"></h2>
+  <div id="gameArea"></div>
+ </section>
+</main>
+
+<footer>PLAYZONE © 2026 · Made for fun!</footer>
+
+<script>
+const games=[
+ {name:"Tic Tac Toe",emoji:"⭕",color:"#e8ddff",cat:"2 Player",type:"ttt"},
+ {name:"Memory Match",emoji:"🧠",color:"#ffe0ed",cat:"Puzzle",type:"memory"},
+ {name:"Number Guess",emoji:"🔢",color:"#d9edff",cat:"Puzzle",type:"guess"},
+ {name:"Reaction Test",emoji:"⚡",color:"#fff0bd",cat:"Arcade",type:"reaction"},
+ {name:"Cookie Clicker",emoji:"🍪",color:"#ffe1bd",cat:"Arcade",type:"clicker"},
+ {name:"Color Challenge",emoji:"🌈",color:"#d8ffe5",cat:"Puzzle",type:"color"},
+ {name:"Rock Paper Scissors",emoji:"✂️",color:"#e5e3ff",cat:"2 Player",type:"rps"},
+ {name:"Quick Math",emoji:"➗",color:"#ffe7cf",cat:"Puzzle",type:"math"},
+ {name:"Speed Tap",emoji:"👆",color:"#d9f5f4",cat:"Arcade",type:"tap"},
+ {name:"Racing Challenge",emoji:"🏎️",color:"#ffe0dc",cat:"Racing",type:"racing"},
+ {name:"Space Adventure",emoji:"🚀",color:"#dedcff",cat:"Action",type:"space"},
+ {name:"Bubble Pop",emoji:"🫧",color:"#d8edff",cat:"Arcade",type:"bubble"}
+];
+
+let selected="All";
+function category(cat,btn){
+ selected=cat;
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ render();
+}
+function render(){
+ let q=document.getElementById("search").value.toLowerCase();
+ let filtered=games.filter(g=>
+ (selected==="All"||g.cat===selected)&&g.name.toLowerCase().includes(q));
+ document.getElementById("games").innerHTML=filtered.map(g=>`
+ <div class="card" onclick="openGame('${g.type}')">
+ <div class="thumb" style="background:${g.color}">${g.emoji}</div>
+ <h3>${g.name}</h3><div class="tag">${g.cat}</div>
+ </div>`).join("")||"<p>No games found. Try another search!</p>";
+}
+render();
+
+function openGame(type){
+ let g=games.find(x=>x.type===type);
+ document.getElementById("player").style.display="block";
+ document.getElementById("gameTitle").textContent=g.emoji+" "+g.name;
+ document.getElementById("player").scrollIntoView({behavior:"smooth"});
+ let a=document.getElementById("gameArea");
+ a.innerHTML="";
+ if(type==="ttt") ttt(a);
+ if(type==="memory") memory(a);
+ if(type==="guess") guess(a);
+ if(type==="reaction") reaction(a);
+ if(type==="clicker") clicker(a);
+ if(type==="color") colorGame(a);
+ if(type==="rps") rps(a);
+ if(type==="math") mathGame(a);
+ if(type==="tap") clicker(a);
+ if(type==="racing") racing(a);
+ if(type==="space") space(a);
+ if(type==="bubble") bubble(a);
+}
+function closeGame(){
+ document.getElementById("player").style.display="none";
+}
+
+function button(text,fn){
+ let b=document.createElement("button");
+ b.className="action";b.textContent=text;b.onclick=fn;
+ return b;
+}
+
+// Tic Tac Toe
+function ttt(a){
+ let cells=Array(9).fill(""),turn="X",over=false;
+ let status=document.createElement("h3");
+ let board=document.createElement("div");
+ board.className="board";
+ a.append(board,status);
+ function draw(){
+ board.innerHTML="";
+ cells.forEach((v,i)=>{
+ let b=document.createElement("button");
+ b.className="cell";b.textContent=v;
+ b.onclick=()=>{
+ if(v||over)return;
+ cells[i]=turn;
+ let wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ let win=wins.some(w=>w.every(n=>cells[n]===turn));
+ if(win){status.textContent=turn+" wins!";over=true}
+ else if(cells.every(Boolean)){status.textContent="It's a tie!";over=true}
+ else {turn=turn==="X"?"O":"X";status.textContent=turn+"'s turn"}
+ draw();
+ };
+ board.append(b);
+ });
+ }
+ status.textContent="X's turn";
+ draw();
+ a.append(button("Restart",()=>ttt(a)));
+}
+
+// Memory
+function memory(a){
+ let emojis=["🐸","🍕","🌈","🐱","⭐","🍓","🎮","🦋"];
+ let cards=[...emojis,...emojis].sort(()=>Math.random()-.5);
+ let chosen=[],matches=0,lock=false;
+ let status=document.createElement("h3");
+ let grid=document.createElement("div");grid.className="memory";
+ a.append(status,grid);
+ cards.forEach((emoji,i)=>{
+ let b=document.createElement("button");b.textContent="?";
+ b.onclick=()=>{
+ if(lock||b.textContent!=="?")return;
+ b.textContent=emoji;chosen.push({b,emoji});
+ if(chosen.length===2){
+ lock=true;
+ if(chosen[0].emoji===chosen[1].emoji){
+ matches++;chosen=[];lock=false;
+ status.textContent="Matches: "+matches+"/8";
+ }else{
+ setTimeout(()=>{chosen.forEach(x=>x.b.textContent="?");chosen=[];lock=false},700);
+ }
+ if(matches===8)status.textContent="You won! 🎉";
+ }
+ };
+ grid.append(b);
+ });
+ status.textContent="Matches: 0/8";
+ a.append(button("Restart",()=>memory(a)));
+}
+
+// Number Guess
+function guess(a){
+ let n=Math.floor(Math.random()*100)+1;
+ let input=document.createElement("input");input.type="number";input.placeholder="1-100";
+ let result=document.createElement("h3");
+ a.append("Guess the secret number!",document.createElement("br"),input,button("Guess",()=>{
+ let v=Number(input.value);
+ result.textContent=v===n?"🎉 Correct!":v<n?"Too low!":"Too high!";
+ }),result);
+ a.append(button("New number",()=>guess(a)));
+}
+
+// Reaction Test
+function reaction(a){
+ let b=document.createElement("button");b.id="reaction";b.textContent="Start!";
+ let result=document.createElement("h3");
+ let state="start",start=0,timer;
+ b.onclick=()=>{
+ if(state==="start"||state==="done"){
+ clearTimeout(timer);state="waiting";b.style.background="#d97706";b.textContent="Wait...";
+ timer=setTimeout(()=>{state="ready";start=Date.now();b.style.background="#16a34a";b.textContent="CLICK NOW!"},1000+Math.random()*3000);
+ }else if(state==="waiting"){
+ clearTimeout(timer);state="done";b.style.background="#7546ed";b.textContent="Too early! Try again.";
+ }else{
+ result.textContent="Your time: "+(Date.now()-start)+" ms!";
+ state="done";b.style.background="#7546ed";b.textContent="Try again";
+ }
+ };
+ a.append(b,result);
+}
+
+// Cookie Clicker
+function clicker(a){
+ let count=0;
+ let score=document.createElement("h2");
+ let b=button("🍪 CLICK ME!",()=>{
+ count++;score.textContent="Cookies: "+count;
+ });
+ b.style.fontSize="25px";
+ score.textContent="Cookies: 0";
+ a.append(score,b);
+}
+
+// Color Challenge
+function colorGame(a){
+ let colors=["RED","BLUE","GREEN","PURPLE","ORANGE"];
+ let answer=colors[Math.floor(Math.random()*colors.length)];
+ let title=document.createElement("h2");title.textContent=answer;
+ let result=document.createElement("h3");a.append("What color is the word?",title,result);
+ colors.sort(()=>Math.random()-.5).forEach(c=>{
+ a.append(button(c,()=>{
+ result.textContent=c===answer?"Correct! 🎉":"Try again!";
+ }));
+ });
+}
+
+// Rock Paper Scissors
+function rps(a){
+ let result=document.createElement("h3");a.append(result);
+ ["Rock","Paper","Scissors"].forEach(c=>a.append(button(c,()=>{
+ let computer=["Rock","Paper","Scissors"][Math.floor(Math.random()*3)];
+ let win=c===computer?"Tie!":(
+ (c==="Rock"&&computer==="Scissors")||
+ (c==="Paper"&&computer==="Rock")||
+ (c==="Scissors"&&computer==="Paper"))?"You win!":"Computer wins!";
+ result.textContent=c+" vs "+computer+" — "+win;
+ })));
+}
+
+// Quick Math
+function mathGame(a){
+ let x=Math.ceil(Math.random()*20),y=Math.ceil(Math.random()*20);
+ let answer=x+y;
+ let question=document.createElement("h2");
+ question.textContent=x+" + "+y+" = ?";
+ let input=document.createElement("input");input.type="number";
+ let result=document.createElement("h3");
+ a.append(question,input,button("Check",()=>{
+ result.textContent=Number(input.value)===answer?"Correct! 🎉":"Not quite, try again!";
+ }),result,button("New question",()=>mathGame(a)));
+}
+
+// Speed Tap
+function racing(a){
+ let score=0,time=10,done=false;
+ let status=document.createElement("h3");
+ let b=button("START!",()=>{
+ if(done)return;
+ if(time===10){
+ let interval=setInterval(()=>{
+ time--;status.textContent="Time: "+time+" | Score: "+score;
+ if(time<=0){clearInterval(interval);done=true;b.textContent="Finished!";status.textContent="Final score: "+score;}
+ },1000);
+ b.textContent="TAP!";
+ }else score++;
+ });
+ a.append("Tap as many times as possible in 10 seconds!",status,b);
+}
+
+// Space Adventure
+function space(a){
+ let score=0;
+ let status=document.createElement("h3");status.textContent="Stars: 0";
+ a.append(status);
+ ["⭐","🌟","✨","💫","☄️"].forEach(e=>{
+ a.append(button(e,()=>{score++;status.textContent="Stars: "+score;}));
+ });
+}
+
+// Bubble Pop
+function bubble(a){
+ let score=0;
+ let status=document.createElement("h3");status.textContent="Popped: 0";
+ a.append(status);
+ for(let i=0;i<15;i++){
+ let b=button("🫧",()=>{score++;status.textContent="Popped: "+score;b.disabled=true;b.textContent="💥";});
+ a.append(b);
+ }
+}
+</script>
+</body>
+</html>
